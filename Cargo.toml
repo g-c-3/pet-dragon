@@ -1,0 +1,161 @@
+[package]
+name = "pet_dragon"
+# Placeholder: CI sets the real version from the build run number (.github/ci/set-version.sh).
+version = "1.0.0"
+edition = "2021"
+authors = ["Gokul Chandar"]
+description = "Pet Dragon — world's first original chess variant engine in Rust"
+license = "GPL-3.0"
+repository = "https://github.com/g-c-3/pet-dragon"
+homepage = "https://g-c-3.github.io/pet-dragon"
+keywords = ["chess", "engine", "variant", "wasm", "uci"]
+categories = ["game-engines"]
+
+# ── Build targets ─────────────────────────────────────────────────────────────
+
+[[bin]]
+name = "pet_dragon"
+path = "src/main.rs"
+
+# Phase 16.4b — only builds when the "lichess-sample" feature is explicitly
+# requested (see [features] below), so `cargo build`/`cargo test` with
+# default features never touches this binary or its extra dependencies.
+[[bin]]
+name = "lichess_sample"
+path = "src/bin/lichess_sample.rs"
+required-features = ["lichess-sample"]
+
+[lib]
+name = "pet_dragon_lib"
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+# ── Dependencies ──────────────────────────────────────────────────────────────
+
+[dependencies]
+# WASM bindings — marked optional so they only compile when targeting WASM
+wasm-bindgen = { version = "0.2", optional = true }
+
+# JavaScript interop types — also optional, only needed for WASM
+js-sys = { version = "0.3", optional = true }
+
+# Panic hook forwarding Rust panics to the browser console — without this,
+# a wasm32 panic is a silent trap and the UI hangs with no error anywhere.
+# Optional, wasm-only.
+console_error_panic_hook = { version = "0.1", optional = true }
+
+# std::time::Instant::now() panics at runtime on wasm32-unknown-unknown (no
+# clock source). web-time is a drop-in replacement: real std::time on every
+# other target, Performance.now()-backed Instant on wasm32. This was the
+# root cause of the browser engine hanging on "Engine thinking..." forever
+# (Session 25 bug fix) — used unconditionally in search/mod.rs so native
+# and browser search behave identically.
+web-time = "1.1"
+
+# Random number generation
+# "js" feature makes it work in the browser via Math.random()
+# Also optional — only needed for WASM target
+getrandom = { version = "0.2", features = ["std"] }
+
+# NNUE training + inference (Phase 16). Zero-dependency, pure Rust; upstream
+# confirms WASM support out of the box (unlike pyrrhic-rs, no libc dep) —
+# lives in ordinary [dependencies], no wasm32 exclusion needed.
+noru = "2.2"
+
+# Phase 16.4b: streaming Lichess CC0 eval-dataset sampler (src/bin/lichess_sample.rs).
+# All three are optional and gated behind the "lichess-sample" feature below —
+# never pulled into the default native build, the wasm build, or cargo test —
+# so they cannot affect the browser bundle size or break wasm32 compilation.
+# ruzstd: pure-Rust zstd decoder (MIT), no C/libc dependency — avoids adding a
+#   system zstd requirement to the GitHub Actions runner (unlike the `zstd` crate).
+# reqwest (blocking + rustls-tls): streams the dataset over HTTPS without
+#   pulling in an async runtime; rustls avoids a native TLS/OpenSSL dependency.
+# serde_json: parses each JSONL line's "fen"/"evals" fields.
+ruzstd = { version = "0.8", optional = true }
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls"], optional = true }
+serde_json = { version = "1.0", optional = true }
+
+# ── Platform-specific dependencies ────────────────────────────────────────────
+# pyrrhic-rs: Syzygy tablebase probing — native targets only.
+# pyrrhic-rs uses libc, which is incompatible with wasm32.
+# Original C code: Fathom © 2015 basil; mods © 2016-2019 Jon Dart;
+#                  mods © 2020 Andrew Grant. Rust port © Algorhythm-sxv (MIT).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+pyrrhic-rs = "0.2"
+
+# ── Dev dependencies ──────────────────────────────────────────────────────────
+
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+
+# ── Feature flags ─────────────────────────────────────────────────────────────
+# The "wasm" feature pulls in all browser-specific dependencies at once.
+# Native builds use no extra dependencies — keeps the binary lean.
+
+[features]
+default = []
+wasm = [
+    "wasm-bindgen",
+    "js-sys",
+    "getrandom/js",
+    "console_error_panic_hook",
+]
+
+# uci-wasm: a second, independent WASM build target producing a real
+# UCI-text-protocol surface (src/uci_wasm.rs's single `uci_command(line)`
+# export) instead of the "wasm" feature's direct-function-call API
+# (search_from_fen, new_game, etc. — used by web/index.html and
+# web/pit/vs.html, completely untouched by this feature). Same underlying
+# dependencies as "wasm" (wasm-bindgen, panic hook, getrandom/js) — this is
+# a second build target, not an extension of the existing one, so the two
+# are never both active in the same wasm-pack invocation; see deploy.yml's
+# second `wasm-pack build ... --features uci-wasm` step, producing a
+# separate web/pkg-uci/ output alongside the existing web/pkg/.
+uci-wasm = [
+    "wasm-bindgen",
+    "js-sys",
+    "getrandom/js",
+    "console_error_panic_hook",
+]
+
+# Phase 16.4b: enables src/bin/lichess_sample.rs. Not part of "wasm" and not
+# a default feature — completely inert unless explicitly requested via
+# `cargo build --release --features lichess-sample --bin lichess_sample`.
+lichess-sample = ["dep:ruzstd", "dep:reqwest", "dep:serde_json"]
+
+# ── wasm-pack config ──────────────────────────────────────────────────────────
+# Disable wasm-opt: the bundled wasm-opt version in wasm-pack does not support
+# the bulk memory proposal (memory.copy instruction) emitted by rustc.
+# This avoids the "Bulk memory operations require bulk memory" fatal error.
+# The unoptimised WASM is still perfectly functional; re-enable when wasm-pack
+# ships a newer wasm-opt binary.
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false
+
+# ── Build profiles ────────────────────────────────────────────────────────────
+
+# Native release — maximum speed
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Benchmark-tests profile — release optimisations but with panic=unwind
+# Required because cargo test needs unwinding to catch test panics.
+# Used by the "Node Count Bench" CI job: cargo test --profile bench-tests
+[profile.bench-tests]
+inherits      = "release"
+panic         = "unwind"   # cargo test needs this — do NOT change to abort
+lto           = false       # faster CI compile; NPS is clock-wall anyway
+strip         = false       # keep test binary symbols for readable output
+
+# WASM release — minimum file size
+[profile.release-wasm]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
