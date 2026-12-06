@@ -2,6 +2,8 @@
 
 Generated with `cargo metadata --all-features` on 2026-12-06 from `Cargo.toml` (no `Cargo.lock` was present, so versions are the latest resolved at that time). Regenerate with `cargo license` or `cargo about` before each release.
 
+The benchmark-only dev-dependency `criterion` 0.5 (Apache-2.0 OR MIT) and its own dependencies are not listed: they are never part of a released build.
+
 All licenses below are permissive and compatible with GPL v3. Where a crate offers a choice (e.g. `MIT OR Apache-2.0`), Pet Dragon uses it under the MIT option.
 
 ## Crates that can end up in released builds (native, `wasm`, `uci-wasm`)
