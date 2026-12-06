@@ -8,7 +8,7 @@
 
 **Created by Gokul Chandar**
 
-**Engine contributors: AI**
+**Developed with AI assistance**
 
 **Licensed under GPL v3**
 
@@ -27,7 +27,10 @@ your browser — runs entirely client-side via WebAssembly.
 
 Pet Dragon is an original chess variant where every game starts from any one of the unique 2,162,160 distinct legal opening positions. The King stays home — but everything else finds its own place.
 
-Built from the ground up in Rust. Not a fork. Not a port. Purpose-built for Pet Dragon from day one.
+Built in Rust as a standalone engine, purpose-built for Pet Dragon. It is
+not a fork or port of any existing engine, but some search techniques and
+the initial evaluation weights are adapted from Ethereal and Stockfish (both
+GPL v3) — see [Acknowledgements](#acknowledgements).
 
 ---
 
@@ -81,7 +84,7 @@ fifty-move rule.
 
 Pet Dragon is powered by a purpose-built Rust chess engine:
 
-- **Pure Rust** — written from scratch, no forks, no ports
+- **Pure Rust** — standalone codebase, not a fork of any engine
 - **Bitboard representation** — industry-standard 64-bit board
 - **Magic bitboards** — fastest known sliding piece attack generation
 - **Alpha-beta search with PVS** — Principal Variation Search
@@ -106,10 +109,19 @@ Pet Dragon is powered by a purpose-built Rust chess engine:
   current network doesn't yet outperform the handcrafted evaluation;
   the architecture is in place for future improvement
 
-### Evaluation draws from (GPL v3, with attribution)
-- **Ethereal** (Andrew Grant) — piece-square tables, mobility weights
-- **Stockfish** — king safety, search techniques
+### Acknowledgements
+
+Pet Dragon adapts ideas, techniques and starting parameters from other
+open-source engines. Full details and license notices are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+- **Ethereal** (Andrew Grant, GPL v3) — initial evaluation weights
+  (piece-square tables, mobility, king safety, pawns, open lines),
+  later retuned for Pet Dragon with Texel tuning; pruning/LMR techniques
+- **Stockfish** (Stockfish developers, GPL v3) — search techniques
+  (late-move reductions, correction history) and king safety ideas
 - **Reckless** — Rust engine architecture reference
+- **Fathom / Pyrrhic** and **pyrrhic-rs** (MIT) — Syzygy tablebase probing
 
 ---
 
@@ -170,7 +182,17 @@ commit via GitHub Actions.
 Pet Dragon is free software licensed under the
 [GNU General Public License v3](LICENSE).
 
-Copyright © 2026 Gokul Chandar. All rights reserved.
+Copyright © 2026 Gokul Chandar. Licensed under GPL v3.
+
+Portions are adapted from third-party GPL v3 and MIT-licensed projects;
+see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+The Pet Dragon name and logo are not covered by the GPL license and may not
+be used to imply endorsement of modified versions or derived products.
+
+The web demo's `web/pit/` folder contains Stockfish.js 18 (Chess.com, GPLv3,
+based on Stockfish) used only for comparison play. It is a separate work and
+not part of Pet Dragon.
 
 ---
 
@@ -185,4 +207,4 @@ discussions are welcome.
 
 *Engine built in Rust from the ground up*
 
-*Contributors: AI*
+*Developed with AI assistance*

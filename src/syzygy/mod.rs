@@ -7,12 +7,13 @@
 // cannot compile for wasm32 targets, so this file is not included in
 // WASM builds.
 //
-// Original Pyrrhic C library:
-//   Fathom © 2015 basil — all rights reserved
-//   Modifications © 2016-2019 Jon Dart
-//   Modifications © 2020 Andrew Grant
-// Rust port: pyrrhic-rs © Algorhythm-sxv (MIT)
+// Original Pyrrhic C library (MIT License):
+//   Based on Fathom: © 2015 basil00; modifications © 2016-2019 Jon Dart;
+//   Pyrrhic modifications © 2020-2024 Andrew Grant
+//   https://github.com/AndyGrant/Pyrrhic
+// Rust port: pyrrhic-rs © 2024 Algorhythm-sxv (MIT License)
 //   https://github.com/Algorhythm-sxv/pyrrhic-rs
+// Full license texts: see THIRD_PARTY_NOTICES.md
 // ============================================================================
 
 use pyrrhic_rs::{EngineAdapter, TableBases, WdlProbeResult};
